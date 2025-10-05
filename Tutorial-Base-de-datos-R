@@ -1,0 +1,133 @@
+---
+title: "Tutorial: Creación de una Base de Datos en R"
+author: "Arianna Hermoza"
+format: html
+editor: visual
+---
+
+# Introducción
+
+En este tutorial aprenderás a crear una base de datos simulada en R para un análisis estadístico. El objetivo es construir una base de 1000 registros que contenga variables como nota, laboratorio, procedencia, tercio, edad y género.
+
+Además, generaremos una hoja de metadatos que describa cada variable y las categorías empleadas.
+
+# Cargar librerías necesarias
+
+```{r}
+# Instalamos (si no lo tienes) y cargamos el paquete openxlsx para exportar a Excel
+if(!require(openxlsx)) install.packages("openxlsx")
+library(openxlsx)
+
+```
+
+# Definir parámetros del diseño de la base
+
+Cada variable tendrá características específicas:
+
+-   ID: identificador del sujeto (1 a 1000)
+
+-   nota: número entero entre 9 y 20
+
+-   laboratorio: 0 = miércoles, 1 = sábado (50/50 al azar)
+
+-   procedencia: 0 = centro, 1 = sur, 2 = este, 3 = norte (25% cada uno)
+
+-   tercio: 0 = tercio 1, 1 = tercio 2, 2 = tercio 3 (azar)
+
+-   edad: 19 a 25 años (ponderada según distribución etaria peruana)
+
+-   género: 0 = M (masculino), 1 = F (femenino) (60% mujeres, 40% varones)
+
+# Crear la base de datos paso a paso
+
+```{r}
+set.seed(123) # para reproducibilidad
+n <- 1000
+
+# ID: del 1 al 1000
+ID <- 1:n
+
+# Nota: valores enteros aleatorios entre 9 y 20
+nota <- sample(9:20, n, replace = TRUE)
+
+# Laboratorio: 0 = miércoles, 1 = sábado (50/50)
+laboratorio <- sample(c(0, 1), n, replace = TRUE)
+
+# Procedencia: 0=centro, 1=sur, 2=este, 3=norte (25% cada uno)
+procedencia <- sample(0:3, n, replace = TRUE, prob = c(0.25, 0.25, 0.25, 0.25))
+
+# Tercio: 0=t1, 1=t2, 2=t3 (distribución libre)
+tercio <- sample(0:2, n, replace = TRUE)
+
+# Edad: 19-25 años ponderada según INEI
+# Distribución aproximada según población peruana joven (INEI)
+# Fuente: INEI, Censos Nacionales (estimación)
+prob_edades <- c(0.17, 0.16, 0.15, 0.14, 0.13, 0.13, 0.12)
+edades_posibles <- 19:25
+edad <- sample(edades_posibles, n, replace = TRUE, prob = prob_edades)
+
+# Género: 0=M, 1=F (60% mujeres)
+genero <- sample(c(0, 1), n, replace = TRUE, prob = c(0.4, 0.6))
+
+# Crear el data frame final
+base_datos <- data.frame(
+  ID,
+  nota,
+  laboratorio,
+  procedencia,
+  tercio,
+  edad,
+  genero
+)
+
+```
+
+# Verificar estructura y primeras filas
+
+```{r}
+# Vista general
+str(base_datos)
+
+# Primeras 10 filas
+head(base_datos, 10)
+
+# Comprobación de proporciones
+prop.table(table(base_datos$laboratorio))
+prop.table(table(base_datos$genero))
+prop.table(table(base_datos$procedencia))
+
+```
+
+# Crear la metadata (descripción de variables)
+
+```{r}
+metadata <- data.frame(
+  Variable = c("ID", "nota", "laboratorio", "procedencia", "tercio", "edad", "genero"),
+  Descripcion = c(
+    "Identificador único del sujeto (1 a 1000)",
+    "Nota final del curso (entero de 9 a 20)",
+    "Día de laboratorio (0=miércoles, 1=sábado)",
+    "Procedencia del alumno (0=centro, 1=sur, 2=este, 3=norte)",
+    "Tercio académico (0=t1, 1=t2, 2=t3)",
+    "Edad del alumno (19-25 años)",
+    "Género (0=Masculino, 1=Femenino)"
+  ),
+  Tipo = c("Entero", "Entero", "Categoría", "Categoría", "Categoría", "Entero", "Binaria"),
+  Unidades = c("-", "Puntaje", "-", "-", "Categoría", "Años", "-")
+)
+
+metadata
+
+```
+
+# Exportar ambas hojas a Excel
+
+```{r}
+# Escribir archivo Excel con dos hojas
+write.xlsx(
+  list("Base_de_Datos" = base_datos,
+       "Metadata" = metadata),
+  file = ruta_salida
+)
+
+```
